@@ -68,6 +68,7 @@ local defaultPack = {
     ["carter"] = "Interface\\AddOns\\SkateBetterEmotes\\Emotes\\carter.tga:28:28",
     ["catPunch"] = "Interface\\AddOns\\SkateBetterEmotes\\Emotes\\catPunch.tga:28:28",
     ["hardasscuhedit"] = "Interface\\AddOns\\SkateBetterEmotes\\Emotes\\hardasscuhedit.tga:28:28",
+    ["hahaPoint"] = "Interface\\AddOns\\SkateBetterEmotes\\Emotes\\hahaPoint.tga:28:28",
 }
 
 local animatedPack = {
@@ -165,6 +166,7 @@ local emoticons = {
     ["carter"] = "carter",
     ["catPunch"] = "catPunch",
     ["hardasscuhedit"] = "hardasscuhedit",
+    ["hahaPoint"] = "hahaPoint",
 }
 
 local dropdown_1 = {
@@ -240,6 +242,7 @@ local dropdown_2 = {
     "carter",
     "catPunch",
     "hardasscuhedit",
+    "hahaPoint",
 }
 
 local function AppendNewEmotes()
