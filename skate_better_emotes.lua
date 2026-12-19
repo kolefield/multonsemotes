@@ -243,176 +243,74 @@ local dropdown_2 = {
 }
 
 local function AppendNewEmotes()
-    if not TwitchEmotes_defaultpack then
-        return
+    Emoticons_RegisterPack("SkateBetterEmotes", emoticons, defaultPack)
+    for path, metadata in pairs(animatedPack) do
+        TwitchEmotes_animation_metadata[path] = metadata
     end
-    if not TwitchEmotes_animation_metadata then
-        return
-    end
-    if not TwitchEmotes_emoticons then
-        return
-    end
-    local function debugPrint(...)
-        debugMode = false -- Change this if you want to debug AppendNewEmotes
-        if debugMode == true then
-            print(...)
-        end
-    end
-
-    for emote, directory in pairs(defaultPack) do
-        TwitchEmotes_defaultpack[emote] = directory
-        debugPrint("DefaultPack - Appended emote:", emote, "Directory:", directory)
-    end
-    for emote, metadata in pairs(animatedPack) do
-        TwitchEmotes_animation_metadata[emote] = metadata
-        debugPrint("AnimatedPack - Appended emote:", emote, "Metadata:", metadata)
-    end
-    for emote, name in pairs(emoticons) do
-        TwitchEmotes_emoticons[emote] = name
-        debugPrint("Emoticons - Appended emote:", emote, "Name:", name)
-    end
-    -- Add custom minimap dropdown
-    local dropdown_count = #TwitchEmotes_dropdown_options
-    TwitchEmotes_dropdown_options[dropdown_count + 1] = dropdown_1
-    TwitchEmotes_dropdown_options[dropdown_count + 2] = dropdown_2
-    -- Remove LMAO because i like the text better than the emoji lol
+    table.insert(TwitchEmotes_dropdown_options, dropdown_1)
+    table.insert(TwitchEmotes_dropdown_options, dropdown_2)
+    -- Keep LMAO as plain text.
     TwitchEmotes_defaultpack["LMAO"] = nil
-end
 
-local function escpattern(x)
-    x = string.gsub(x, '%%', '%%%%')
-    x = string.gsub(x, '^%^', '%%^')
-    x = string.gsub(x, '%$$', '%%$')
-    x = string.gsub(x, '%(', '%%(');
-    x = string.gsub(x, '%)', '%%)')
-    x = string.gsub(x, '%.', '%%.')
-    x = string.gsub(x, '%[', '%%[')
-    x = string.gsub(x, '%]', '%%]')
-    x = string.gsub(x, '%*', '%%*')
-    x = string.gsub(x, '%+', '%%+')
-    x = string.gsub(x, '%-', '%%-')
-    x = string.gsub(x, '%?', '%%?')
-    return x
-end
-
-local patterns = {
-    "|TInterface\\AddOns\\TwitchEmotes\\Emotes.-|t",
-    "|TInterface\\AddOns\\SkateBetterEmotes\\Emotes.-|t"
-}
-
-local function TwitchEmotesAnimator_UpdateEmoteInFontString(fontstring, widthOverride, heightOverride)
-    local txt = fontstring:GetText();
-    if (txt ~= nil) then
-        if issecretvalue(txt) then
-            return
+    -- TwitchEmotes already attached this list to each edit box. Update it
+    -- in place so we don't install a second set of keyboard handlers.
+    if Emoticons_Settings.ENABLE_AUTOCOMPLETE then
+        local names = AllTwitchEmoteNames
+        local skip = {}
+        for _, name in ipairs(TwitchEmotes_ExcludedSuggestions) do
+            skip[name] = true
         end
-        for _, pattern in ipairs(patterns) do
-            for emoteTextureString in string.gmatch(txt, pattern) do
-                local imagepath = string.match(emoteTextureString, "|T(Interface\\AddOns\\TwitchEmotes\\Emotes.-%.tga).-|t")
-                if not imagepath then
-                    imagepath = string.match(emoteTextureString, "|T(Interface\\AddOns\\SkateBetterEmotes\\Emotes.-%.tga).-|t")
-                end
-                if not imagepath then
-                    print('No image path found in SkateBetterEmotes')
-                    return
-                end
+        for i = #names, 1, -1 do
+            if names[i] == "LMAO" then
+                table.remove(names, i)
+            else
+                skip[names[i]] = true
+            end
+        end
+        for name in pairs(defaultPack) do
+            if not skip[name] then
+                table.insert(names, name)
+            end
+        end
+        table.sort(names)
+    end
+end
 
-                local animdata = TwitchEmotes_animation_metadata[imagepath];
-                -- print(animdata)
-                if (animdata ~= nil) then
-                    local framenum = TwitchEmotes_GetCurrentFrameNum(animdata);
-                    local nTxt;
-                    if(widthOverride ~= nil or heightOverride ~= nil) then
-                        nTxt = string.gsub(txt, escpattern(emoteTextureString),
-                                            TwitchEmotes_BuildEmoteFrameStringWithDimensions(
-                                            imagepath, animdata, framenum, widthOverride, heightOverride))
-                    else
-                        nTxt = string.gsub(txt, escpattern(emoteTextureString),
-                                        TwitchEmotes_BuildEmoteFrameString(
-                                            imagepath, animdata, framenum))
-                    end
+local emotePattern = "|T(Interface\\AddOns\\SkateBetterEmotes\\Emotes\\[^|]-%.tga)[^|]*|t"
+local function UpdateCustomEmotes(line, width, height)
+    if line.IsForbidden and line:IsForbidden() then return end
+    local text = line:GetText()
+    if (issecretvalue and issecretvalue(text)) or not text then return end
+    if not text:find("SkateBetterEmotes", 1, true) then return false end
 
-                    -- If we're updating a chat message we need to alter the messageInfo as wel
-                    if (fontstring.messageInfo ~= nil) then
-                        fontstring.messageInfo.message = nTxt
-                    end
-                    fontstring:SetText(nTxt);
-                    txt = nTxt;
-                end
+    local updated = text:gsub(emotePattern, function(path)
+        local data = animatedPack[path]
+        if not data then return end
+        local index = TwitchEmotes_GetCurrentFrameNum(data)
+        return TwitchEmotes_BuildEmoteFrameStringWithDimensions(
+            path, data, index, width or data.frameWidth, height or data.frameHeight)
+    end)
+    if updated ~= text then
+        line:SetText(updated)
+    end
+    return true
+end
+
+-- TwitchEmotes only schedules chat lines containing its own texture paths.
+-- Check custom lines on the same tick, without changing stored chat history.
+local skippedMessages = setmetatable({}, { __mode = "k" })
+local function UpdateCustomChatFrame(chat)
+    if not chat or (chat.IsForbidden and chat:IsForbidden()) then return end
+    if not chat:IsShown() or not chat.visibleLines then return end
+    for _, line in ipairs(chat.visibleLines) do
+        local info = line.messageInfo
+        if not info or (info ~= TwitchEmotes_HoverMessageInfo and not skippedMessages[info]) then
+            if UpdateCustomEmotes(line, 28, 28) == false and info then
+                skippedMessages[info] = true
             end
         end
     end
 end
-
-local function Emoticons_SetAutoComplete(state)
-    
-    Emoticons_Settings["ENABLE_AUTOCOMPLETE"] = state
-
-    if Emoticons_Settings["ENABLE_AUTOCOMPLETE"] and not autocompleteInited then
-        AllTwitchEmoteNames = {};
-
-        local i = 1;
-        for k, v in pairs(TwitchEmotes_defaultpack) do
-            --Some values in emoticons don't have a corresponding key in TwitchEmotes_defaultpack
-            --we need to filter these out because we don't have an emote to show for these
-            -- if TwitchEmotes_defaultpack[v] ~= nil then
-                local excluded = false;
-                for j=1, #TwitchEmotes_ExcludedSuggestions do
-                    if k == TwitchEmotes_ExcludedSuggestions[j] then
-                        excluded = true;
-                        break;
-                    end
-                end
-
-                if excluded == false then
-                    AllTwitchEmoteNames[i] = k;
-                    i = i + 1;
-                end
-            -- end
-        end
-
-        --Sort the list alphabetically
-        table.sort(AllTwitchEmoteNames)
-
-        for _, frameName in pairs(CHAT_FRAMES) do
-            local frame = _G[frameName]
-
-            local editbox = frame.editBox;
-            local suggestionList = AllTwitchEmoteNames;
-            local maxButtonCount = 20;
-
-            local autocompletesettings = {
-                perWord = true,
-                activationChar = ':',
-                closingChar = ':',
-                minChars = 2,
-                fuzzyMatch = true,
-                onSuggestionApplied = function(suggestion)
-                    UpdateEmoteStats(suggestion, true, false, false);
-                end,
-                renderSuggestionFN = Emoticons_RenderSuggestionFN,
-                suggestionBiasFN = function(suggestion, text)
-                    --Bias the sorting function towards the most autocompleted emotes
-                    if TwitchEmoteStatistics[suggestion] ~= nil then
-                        return TwitchEmoteStatistics[suggestion][1] * 5
-                    end
-                    return 0;
-                end,
-                interceptOnEnterPressed = true,
-                addSpace = true,
-                useTabToConfirm = Emoticons_Settings["AUTOCOMPLETE_CONFIRM_WITH_TAB"],
-                useArrowButtons = true,
-            }
-
-            SetupAutoComplete(editbox, suggestionList, maxButtonCount, autocompletesettings);
-            
-        end
-    
-        autocompleteInited = true;
-    end
-
-end
-
 
 local function CreateEmoteBrowser()
     if SBE_EmoteBrowserFrame then
@@ -519,9 +417,17 @@ frame:RegisterEvent("ADDON_LOADED")
 frame:SetScript("OnEvent", function(self, event, addonName)
     if addonName == "SkateBetterEmotes" then
         AppendNewEmotes()
-        _G.TwitchEmotesAnimator_UpdateEmoteInFontString = TwitchEmotesAnimator_UpdateEmoteInFontString
-        _G.Emoticons_SetAutoComplete = Emoticons_SetAutoComplete
-        Emoticons_SetAutoComplete(Emoticons_Settings["ENABLE_AUTOCOMPLETE"])
+        local hasChatAnimator = type(TwitchEmotesAnimator_UpdateChatFrame) == "function"
+        if hasChatAnimator then
+            hooksecurefunc("TwitchEmotesAnimator_UpdateChatFrame", UpdateCustomChatFrame)
+        end
+        -- Current TwitchEmotes handles 28px chat lines in the hook above.
+        -- Older versions, suggestions and statistics use the font string directly.
+        hooksecurefunc("TwitchEmotesAnimator_UpdateEmoteInFontString", function(line, width, height)
+            if not hasChatAnimator or width ~= 28 then
+                UpdateCustomEmotes(line, width, height)
+            end
+        end)
         SLASH_SBEEMOTES1 = "/emotes"
         SlashCmdList["SBEEMOTES"] = function()
             CreateEmoteBrowser()
