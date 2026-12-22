@@ -69,6 +69,7 @@ local defaultPack = {
     ["catPunch"] = "Interface\\AddOns\\SkateBetterEmotes\\Emotes\\catPunch.tga:28:28",
     ["hardasscuhedit"] = "Interface\\AddOns\\SkateBetterEmotes\\Emotes\\hardasscuhedit.tga:28:28",
     ["hahaPoint"] = "Interface\\AddOns\\SkateBetterEmotes\\Emotes\\hahaPoint.tga:28:28",
+    [":scuba:"] = "Interface\\AddOns\\SkateBetterEmotes\\Emotes\\scuba.tga:28:28",
 }
 
 local animatedPack = {
@@ -94,6 +95,7 @@ local animatedPack = {
     ["Interface\\AddOns\\SkateBetterEmotes\\Emotes\\67.tga"] = {["nFrames"] = 11, ["frameWidth"] = 32, ["frameHeight"] = 32, ["imageWidth"] = 32, ["imageHeight"] = 512, ["framerate"] = 15}, -- adjust framerate as needed
     ["Interface\\AddOns\\SkateBetterEmotes\\Emotes\\catPunch.tga"] = {["nFrames"] = 102, ["frameWidth"] = 32, ["frameHeight"] = 32, ["imageWidth"] = 32, ["imageHeight"] = 4096, ["framerate"] = 15}, -- adjust framerate as needed
     ["Interface\\AddOns\\SkateBetterEmotes\\Emotes\\hardasscuhedit.tga"] = {["nFrames"] = 189, ["frameWidth"] = 32, ["frameHeight"] = 32, ["imageWidth"] = 32, ["imageHeight"] = 8192, ["framerate"] = 15}, -- adjust framerate as needed
+    ["Interface\\AddOns\\SkateBetterEmotes\\Emotes\\scuba.tga"] = {["nFrames"] = 47, ["frameWidth"] = 32, ["frameHeight"] = 32, ["imageWidth"] = 32, ["imageHeight"] = 2048, ["framerate"] = 10},
 }
 
 local emoticons = {
@@ -167,6 +169,7 @@ local emoticons = {
     ["catPunch"] = "catPunch",
     ["hardasscuhedit"] = "hardasscuhedit",
     ["hahaPoint"] = "hahaPoint",
+    [":scuba:"] = ":scuba:",
 }
 
 local dropdown_1 = {
@@ -243,6 +246,7 @@ local dropdown_2 = {
     "catPunch",
     "hardasscuhedit",
     "hahaPoint",
+    ":scuba:",
 }
 
 local function AppendNewEmotes()
