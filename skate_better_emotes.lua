@@ -70,6 +70,8 @@ local defaultPack = {
     ["hardasscuhedit"] = "Interface\\AddOns\\SkateBetterEmotes\\Emotes\\hardasscuhedit.tga:28:28",
     ["hahaPoint"] = "Interface\\AddOns\\SkateBetterEmotes\\Emotes\\hahaPoint.tga:28:28",
     [":scuba:"] = "Interface\\AddOns\\SkateBetterEmotes\\Emotes\\scuba.tga:28:28",
+    [":tuna:"] = "Interface\\AddOns\\SkateBetterEmotes\\Emotes\\tuna.tga:28:28",
+    [":tuna2:"] = "Interface\\AddOns\\SkateBetterEmotes\\Emotes\\tuna2.tga:28:28",
 }
 
 local animatedPack = {
@@ -170,6 +172,8 @@ local emoticons = {
     ["hardasscuhedit"] = "hardasscuhedit",
     ["hahaPoint"] = "hahaPoint",
     [":scuba:"] = ":scuba:",
+    [":tuna:"] = ":tuna:",
+    [":tuna2:"] = ":tuna2:",
 }
 
 local dropdown_1 = {
@@ -247,6 +251,8 @@ local dropdown_2 = {
     "hardasscuhedit",
     "hahaPoint",
     ":scuba:",
+    ":tuna:",
+    ":tuna2:",
 }
 
 local function AppendNewEmotes()
